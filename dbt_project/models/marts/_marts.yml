@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_hourly_weather_air
+    description: Table de faits horaire (ville x heure UTC) qui réunit météo et qualité de l'air.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_id, observed_at_utc]
+    columns:
+      - name: location_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_openmeteo__locations')
+                field: location_id
+      - name: hour_utc
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 23}
+      - name: aqi_category
+        description: Catégorie européenne déduite de l'indice (NULL si pas de donnée air).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["good", "fair", "moderate", "poor", "very_poor", "extremely_poor"]
+
+  - name: mart_daily_city
+    description: Indicateurs journaliers par ville et dépassements des seuils journaliers OMS.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_id, day]
+    columns:
+      - name: location_id
+        data_tests: [not_null]
+      - name: day
+        data_tests: [not_null]
+      - name: hours_observed
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 24}
+      - name: worst_aqi_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["good", "fair", "moderate", "poor", "very_poor", "extremely_poor"]
+
+  - name: mart_wind_pollution
+    description: PM2.5 moyen par ville et par tranche de vitesse du vent.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_id, wind_band_order]
+    columns:
+      - name: wind_band
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["0-10 km/h", "10-20 km/h", "20-30 km/h", "30+ km/h"]

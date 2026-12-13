@@ -1,0 +1,21 @@
+[project]
+name = "weather-air-pipeline"
+version = "1.0.0"
+description = "Pipeline data local : Open-Meteo -> DuckDB -> dbt -> Streamlit, orchestré par Prefect"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["dbt_project/target", "dbt_project/dbt_packages"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ingestion", "orchestration", "dashboard", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["ingestion/src", "."]
+testpaths = ["tests"]
+markers = ["integration: test de bout en bout (dbt build réel)"]

@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: stg_openmeteo__weather_hourly
+    description: Météo horaire par ville (UTC), typée et nettoyée.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_id, observed_at_utc]
+    columns:
+      - name: location_id
+        data_tests: [not_null]
+      - name: observed_at_utc
+        description: Début de l'heure observée, en UTC.
+        data_tests: [not_null]
+      - name: temperature_c
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: -60, max_value: 60}
+      - name: relative_humidity_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+      - name: precipitation_mm
+        description: Cumul horaire. Au-delà de 150 mm/h on soupçonne une erreur sans être certain.
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 150}
+              config: {severity: warn}
+      - name: wind_speed_kmh
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 250}
+      - name: cloud_cover_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+
+  - name: stg_openmeteo__air_quality_hourly
+    description: Polluants horaires par ville (UTC). Valeurs issues du modèle CAMS, pas de capteurs.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_id, observed_at_utc]
+    columns:
+      - name: location_id
+        data_tests: [not_null]
+      - name: observed_at_utc
+        data_tests: [not_null]
+      - name: pm2_5_ugm3
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1000}
+      - name: pm10_ugm3
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 2000}
+      - name: no2_ugm3
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1000}
+      - name: o3_ugm3
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1000}
+      - name: european_aqi
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 500}
+
+  - name: stg_openmeteo__locations
+    description: Villes suivies et coordonnées.
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]
+      - name: latitude
+        data_tests:
+          - value_between:
+              arguments: {min_value: -90, max_value: 90}
+      - name: longitude
+        data_tests:
+          - value_between:
+              arguments: {min_value: -180, max_value: 180}
+
+seeds:
+  - name: european_aqi_bands
+    description: Bornes de l'indice européen de qualité de l'air (borne basse incluse, haute exclue).
+    columns:
+      - name: aqi_category
+        data_tests: [unique, not_null]

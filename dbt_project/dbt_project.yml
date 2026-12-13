@@ -1,0 +1,43 @@
+name: weather_air
+version: "1.0.0"
+config-version: 2
+profile: weather_air
+
+flags:
+  send_anonymous_usage_stats: false
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Seuils journaliers de l'OMS (lignes directrices 2021), en µg/m³.
+  who_pm25_daily_ugm3: 15
+  who_pm10_daily_ugm3: 45
+  # Au-delà de ce nombre de jours sans donnée, le test de fraîcheur lève un avertissement.
+  freshness_max_days: 3
+
+models:
+  weather_air:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  weather_air:
+    +schema: staging
+    european_aqi_bands:
+      +column_types:
+        aqi_min: integer
+        aqi_max: integer
+
+data_tests:
+  weather_air:
+    # Par défaut un test qui échoue est critique (arrête le pipeline) ;
+    # les tests non bloquants sont explicitement passés en severity: warn.
+    +severity: error

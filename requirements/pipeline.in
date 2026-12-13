@@ -1,0 +1,5 @@
+dbt-core==1.11.17
+dbt-duckdb==1.11.1
+duckdb==2.0.1
+prefect==3.9.8
+requests==2.34.2

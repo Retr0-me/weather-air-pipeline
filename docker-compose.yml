@@ -1,0 +1,73 @@
+# Lancement : `docker compose up -d --build` (Windows, macOS, Linux).
+#   Dashboard        http://localhost:8501
+#   Prefect (UI)     http://localhost:4200   runs, journaux, planification, backfill
+#   Docs dbt         http://localhost:8080   documentation et lignage
+
+name: weather-air-pipeline
+
+x-pipeline-env: &pipeline-env
+  DO_NOT_TRACK: "1"
+  DATA_DIR: /data
+  DUCKDB_PATH: /data/warehouse.duckdb
+  SERVING_DB_PATH: /data/serving.duckdb
+  STATUS_PATH: /data/pipeline_status.json
+  ALERTS_LOG_PATH: /data/alerts.log
+  DBT_TARGET_PATH: /data/dbt_target
+  DBT_PROJECT_DIR: /app/dbt_project
+  DBT_LOG_PATH: /data/dbt_logs
+  PREFECT_API_URL: http://prefect-server:4200/api
+
+services:
+  prefect-server:
+    image: prefecthq/prefect:3.9.8-python3.11
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    environment:
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    ports: ["4200:4200"]
+    volumes: [prefect_data:/root/.prefect]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: orchestration/Dockerfile
+    image: weather-air-pipeline/pipeline:1.0.0
+    env_file: .env
+    environment: *pipeline-env
+    volumes: [data:/data]
+    depends_on:
+      prefect-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    image: weather-air-pipeline/dashboard:1.0.0
+    environment:
+      SERVING_DB_PATH: /data/serving.duckdb
+      STATUS_PATH: /data/pipeline_status.json
+    ports: ["8501:8501"]
+    # La base est ouverte en read_only par DuckDB ; le pipeline publie une copie atomique.
+    volumes: [data:/data]
+    restart: unless-stopped
+
+  dbt-docs:
+    image: weather-air-pipeline/pipeline:1.0.0
+    depends_on: [pipeline]
+    command: ["sh", "-c", "mkdir -p /data/dbt_target && python -m http.server 8080 --directory /data/dbt_target"]
+    ports: ["8080:8080"]
+    volumes: [data:/data]
+    restart: unless-stopped
+
+volumes:
+  # Volumes nommés plutôt que des dossiers montés : mêmes performances et mêmes droits
+  # sur Windows, macOS et Linux.
+  data:
+  prefect_data:

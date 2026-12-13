@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Réponses brutes de l'API Open-Meteo, une ligne par (source, ville, jour UTC).
+    schema: raw
+    tables:
+      - name: openmeteo_responses
+        description: JSON inchangé tel que renvoyé par l'API, horodaté à l'ingestion (UTC).
+        loaded_at_field: ingested_at
+        columns:
+          - name: source
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["weather", "air_quality"]
+          - name: location_id
+            data_tests: [not_null]
+          - name: day
+            data_tests: [not_null]
+          - name: payload
+            data_tests: [not_null]
+        data_tests:
+          - unique_combination:
+              arguments:
+                combination_of_columns: [source, location_id, day]
